@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Mapa del Cortisol — Puppster Club</title>
+    
+    <!-- Fuentes desde Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Semi+Condensed:wght@600;700&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- ESTILOS BASE Y RESETS --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0A0A0A;
+            color: #FFFFFF;
+            font-family: 'DM Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* --- CONTENEDORES --- */
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            padding: 40px 0;
+            border-bottom: 1px solid #141414;
+        }
+
+        .brand-logo {
+            font-family: 'Anton', sans-serif;
+            font-size: 32px;
+            letter-spacing: 2px;
+            color: #FFFFFF;
+            text-transform: uppercase;
+        }
+
+        /* --- HERO --- */
+        .hero {
+            padding: 60px 0 40px 0;
+            text-align: center;
+        }
+
+        .tagline {
+            font-family: 'Barlow Semi Condensed', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: #F4620F;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-family: 'Anton', sans-serif;
+            font-size: clamp(36px, 6vw, 64px);
+            text-transform: uppercase;
+            line-height: 1.1;
+            margin-bottom: 16px;
+            letter-spacing: 1px;
+        }
+
+        .instruction {
+            font-size: clamp(14px, 2vw, 16px);
+            color: #B0B0B0;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* --- LAYOUT INTERACTIVO --- */
+        .interactive-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 40px;
+            align-items: center;
+            padding: 40px 0 80px 0;
+        }
+
+        @media (min-width: 1024px) {
+            .interactive-grid {
+                grid-template-columns: 1.2fr 1fr;
+                gap: 60px;
+            }
+        }
+
+        /* --- ILUSTRACIÓN DEL PERRO Y PUNTOS --- */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            background: #141414;
+            border: 1px solid #222;
+            border-radius: 16px;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dog-svg {
+            width: 100%;
+            height: auto;
+            max-width: 540px;
+        }
+
+        /* Hotspots */
+        .hotspot {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            z-index: 10;
+            outline: none;
+            background: none;
+            border: none;
+        }
+
+        .hotspot-ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: rgba(244, 98, 15, 0.2);
+            border: 2px solid #F4620F;
+            transition: all 0.3s ease;
+        }
+
+        .hotspot-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #F4620F;
+            transition: all 0.3s ease;
+        }
+
+        /* Animación en estado inactivo */
+        .hotspot:not(.active) .hotspot-ring {
+            animation: pulse 2s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Hovers e interacciones */
+        .hotspot:hover .hotspot-ring {
+            transform: scale(1.2);
+            background: rgba(244, 98, 15, 0.4);
+        }
+
+        .hotspot.active .hotspot-ring {
+            transform: scale(1.5);
+            background: rgba(244, 98, 15, 0.1);
+            border: 2px solid #F4620F;
+            box-shadow: 0 0 15px rgba(244, 98, 15, 0.5);
+            animation: none;
+        }
+
+        .hotspot.active .hotspot-center {
+            background: #FFFFFF;
+            transform: translate(-50%, -50%) scale(1.2);
+        }
+
+        /* --- PANEL DE INFORMACIÓN --- */
+        .info-panel {
+            background-color: #141414;
+            border: 1px solid #333333;
+            border-radius: 12px;
+            padding: 40px;
+            min-height: 520px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .dynamic-content {
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .dynamic-content.visible {
+            opacity: 1;
+        }
+
+        .organ-badge {
+            font-family: 'Anton', sans-serif;
+            font-size: 20px;
+            color: #F4620F;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: inline-block;
+        }
+
+        .organ-title {
+            font-family: 'Barlow Semi Condensed', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-bottom: 20px;
+        }
+
+        .organ-description {
+            color: #B0B0B0;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        /* Alerta */
+        .alert-box {
+            background-color: #1A1A1A;
+            border-left: 3px solid #F4620F;
+            padding: 20px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 24px;
+        }
+
+        .alert-label {
+            font-family: 'Barlow Semi Condensed', sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            color: #FFFFFF;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .alert-text {
+            font-size: 14px;
+            color: #E0E0E0;
+        }
+
+        /* Cita Puppster */
+        .puppster-quote {
+            font-style: italic;
+            color: #FF8A47;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 24px;
+            position: relative;
+            padding-left: 16px;
+        }
+        .puppster-quote::before {
+            content: "“";
+            position: absolute;
+            left: 0;
+            top: -5px;
+            font-size: 28px;
+            color: #F4620F;
+            font-family: 'Anton', sans-serif;
+        }
+
+        /* Barra de Nivel */
+        .activation-container {
+            margin-bottom: 28px;
+        }
+
+        .activation-meta {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Barlow Semi Condensed', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .activation-bg {
+            background-color: #222222;
+            height: 6px;
+            border-radius: 3px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .activation-fill {
+            background-color: #F4620F;
+            height: 100%;
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* Tags */
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 32px;
+        }
+
+        .tag-pill {
+            background-color: #222222;
+            color: #A0A0A0;
+            font-size: 11px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Botón de la Tarjeta */
+        .card-cta {
+            display: inline-flex;
+            align-items: center;
+            background-color: transparent;
+            border: 1px solid #F4620F;
+            color: #FFFFFF;
+            font-family: 'Barlow Semi Condensed', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            width: max-content;
+        }
+
+        .card-cta:hover {
+            background-color: #F4620F;
+            color: #FFFFFF;
+        }
+
+        /* --- SECCIÓN MANIFIESTO & FOOTER --- */
+        .footer-cta {
+            border-top: 2px solid #F4620F;
+            padding: 80px 0;
+            text-align: center;
+            background-color: #0A0A0A;
+        }
+
+        .footer-cta-text {
+            font-size: clamp(18px, 3vw, 24px);
+            font-weight: 400;
+            color: #FFFFFF;
+            margin-bottom: 32px;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .main-cta-btn {
+            display: inline-block;
+            background-color: #F4620F;
+            color: #FFFFFF;
+            font-family: 'Anton', sans-serif;
+            font-size: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 16px 40px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .main-cta-btn:hover {
+            background-color: #d85309;
+            transform: translateY(-1px);
+        }
+
+        footer {
+            background-color: #0A0A0A;
+            padding: 40px 0;
+            border-top: 1px solid #141414;
+            text-align: center;
+        }
+
+        .manifesto-phrase {
+            font-family: 'Barlow Semi Condensed', sans-serif;
+            font-size: 15px;
+            color: #666666;
+            margin-bottom: 16px;
+            letter-spacing: 0.5px;
+        }
+
+        .copyright {
+            font-size: 12px;
+            color: #444444;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="container">
+            <div class="brand-logo">PUPPSTER CLUB</div>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="container">
+            <p class="tagline">No dictamos órdenes, abrimos conversaciones.</p>
+            <h1>El Mapa del Cortisol</h1>
+            <p class="instruction">Toca los puntos interactivos sobre el cuerpo del perro para descubrir los impactos químicos del estrés y cómo interpretar sus respuestas biológicas.</p>
+        </div>
+    </section>
+
+    <!-- INTERACTIVE SECTION -->
+    <main class="container">
+        <div class="interactive-grid">
+            
+            <!-- COLUMNA IZQUIERDA: PERRO + HOTSPOTS -->
+            <div class="canvas-container">
+                <!-- SVG INTERNO CON ESTÉTICA GEOMÉTRICA MINIMALISTA -->
+                <svg class="dog-svg" viewBox="0 0 600 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Suelo / Línea de perspectiva sutil -->
+                    <line x1="50" y1="430" x2="550" y2="430" stroke="#1A6BFF" stroke-width="2" stroke-opacity="0.3"/>
+                    
+                    <!-- Cuerpo Base (Cola) -->
+                    <path d="M430 320 C470 320, 500 270, 490 220" stroke="#1F1F1F" stroke-width="12" stroke-linecap="round"/>
+                    
+                    <!-- Pierna Trasera Derecha (Fondo) -->
+                    <rect x="390" y="310" width="45" height="110" rx="20" fill="#111111"/>
+                    
+                    <!-- Cuerpo Principal (Tronco) -->
+                    <rect x="200" y="230" width="240" height="120" rx="50" fill="#0D0D0D" stroke="#222" stroke-width="2"/>
+                    
+                    <!-- Muslo Trasero (Primer plano) -->
+                    <path d="M380 250 C440 250, 460 320, 430 370 C410 390, 370 390, 360 350 Z" fill="#141414"/>
+                    <!-- Pierna Trasera -->
+                    <rect x="375" y="340" width="45" height="80" rx="15" fill="#141414"/>
+                    
+                    <!-- Pecho y Espalda Alta -->
+                    <path d="M170 200 C170 270, 240 350, 260 350" stroke="#0D0D0D" stroke-width="80" stroke-linecap="round"/>
+                    
+                    <!-- Pierna Delantera Izquierda (Fondo) -->
+                    <rect x="180" y="300" width="38" height="120" rx="15" fill="#111111"/>
+                    
+                    <!-- Pierna Delantera Derecha (Frente) -->
+                    <rect x="210" y="290" width="42" height="130" rx="15" fill="#141414"/>
+                    
+                    <!-- Cuello -->
+                    <path d="M190 220 L150 140" stroke="#0D0D0D" stroke-width="65" stroke-linecap="round"/>
+                    
+                    <!-- Cabeza -->
+                    <rect x="70" y="80" width="130" height="90" rx="40" fill="#141414"/>
+                    <!-- Mandíbula/Hocico -->
+                    <rect x="50" y="115" width="90" height="50" rx="20" fill="#141414"/>
+                    <!-- Trufa (Nariz) -->
+                    <circle cx="55" cy="125" r="8" fill="#0A0A0A"/>
+                    
+                    <!-- Oreja Atenta -->
+                    <path d="M150 90 C150 40, 180 30, 185 80 Z" fill="#0D0D0D" stroke="#222" stroke-width="1"/>
+                    
+                    <!-- Ojo Cerrado / Calma Visual -->
+                    <path d="M100 115 Q110 122 120 115" stroke="#444" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+
+                <!-- BOTONES INTERACTIVOS (Ubicaciones anatómicas sobre el SVG) -->
+                <!-- 1. Cerebro (Cabeza) -->
+                <button class="hotspot active" style="top: 24%; left: 28%;" onclick="showOrgan('cerebro', this)" role="button" aria-label="Cerebro e Hipotálamo"></button>
+                
+                <!-- 2. Suprarrenales (Zona Dorsal) -->
+                <button class="hotspot" style="top: 48%; left: 58%;" onclick="showOrgan('suprarrenales', this)" role="button" aria-label="Glándulas Suprarrenales"></button>
+                
+                <!-- 3. Corazón (Pecho Izquierdo) -->
+                <button class="hotspot" style="top: 58%; left: 36%;" onclick="showOrgan('corazon', this)" role="button" aria-label="Sistema Cardiovascular"></button>
+                
+                <!-- 4. Intestino (Abdomen) -->
+                <button class="hotspot" style="top: 66%; left: 54%;" onclick="showOrgan('intestino', this)" role="button" aria-label="Sistema Digestivo"></button>
+                
+                <!-- 5. Músculos (Hombro/Muslo) -->
+                <button class="hotspot" style="top: 62%; left: 72%;" onclick="showOrgan('musculos', this)" role="button" aria-label="Sistema Muscular"></button>
+                
+                <!-- 6. Piel (Flanco) -->
+                <button class="hotspot" style="top: 50%; left: 46%;" onclick="showOrgan('piel', this)" role="button" aria-label="Sistema Tegumentario"></button>
+            </div>
+
+            <!-- COLUMNA DERECHA: PANEL DINÁMICO -->
+            <div class="info-panel" aria-live="polite" id="info-panel">
+                <div class="dynamic-content visible" id="panel-content">
+                    <!-- Inyección vía Javascript -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER CTA -->
+    <section class="footer-cta">
+        <div class="container">
+            <p class="footer-cta-text">¿Tu perro muestra alguna de estas señales? Estamos aquí para escuchar.</p>
+            <a href="#" class="main-cta-btn">Conoce el método Puppster</a>
+        </div>
+    </section>
+
+    <!-- FOOTER MANIFIESTO -->
+    <footer>
+        <div class="container">
+            <p class="manifesto-phrase">"No educamos para que te obedezcan. Educamos para que dejen de sentir que están solos en el mundo."</p>
+            <p class="copyright">Puppster Club © 2026</p>
+        </div>
+    </footer>
+
+    <!-- INTERACCIONES JS -->
+    <script>
+        const organData = {
+            cerebro: {
+                badge: "ÓRGANO 1 — CEREBRO / HIPOTÁLAMO-AMÍGDALA",
+                title: "Circuito de Evaluación de Amenazas",
+                activation: 95,
+                content: "La amígdala dispara la alarma en milisegundos. El hipotálamo ordena al sistema nervioso entrar en alerta. En perros de home office, ruidos repentinos (videollamadas, timbres) pueden activar este ciclo decenas de veces al día.",
+                alert: "Si este ciclo se repite sin recuperación, el cerebro aprende a estar en alerta permanente. El tutor lo nota como ladridos más frecuentes, menos descanso, decisiones más impulsivas.",
+                quote: "No corregimos el ladrido; le preguntamos al cerebro qué está procesando. Cada ladrido es información, no un defecto de carácter.",
+                tags: ["Ansiedad anticipatoria", "Hipervigilancia", "Ladrido reactivo"]
+            },
+            suprarrenales: {
+                badge: "ÓRGANO 2 — GLÁNDULAS SUPRARRENALES",
+                title: "Fábrica Química del Estrés",
+                activation: 100,
+                content: "Producen cortisol y adrenalina bajo orden del hipotálamo. El cortisol tarda entre 20 y 60 minutos en volver a niveles basales. Si hay un nuevo episodio antes, los niveles se acumulan — efecto \"cortisol stack\".",
+                alert: "Pedirle a un perro con cortisol stack que \"se calme\" es como pedirle que deje de sudar durante un incendio. Primero bajamos el fuego.",
+                quote: "El cortisol stack no es rebeldía. Es fisiología. Tu perro no decide estar así; su química lo sostiene ahí.",
+                tags: ["Cortisol stack", "Recuperación lenta", "Sistema inmune"]
+            },
+            corazon: {
+                badge: "ÓRGANO 3 — CORAZÓN / SISTEMA CARDIOVASCULAR",
+                title: "El Motor de la Respuesta Motora",
+                activation: 82,
+                content: "El cortisol acelera la frecuencia cardíaca y eleva la presión arterial. En un perro sin descarga suficiente, ese \"sprint interno\" no tiene salida. Señales visibles: jadeos sin calor, boca abierta en reposo, latidos visibles en flancos.",
+                alert: "En razas braquicéfalas (Bulldog, Pug, Shih Tzu) este estado puede comprometer la oxigenación. El estrés crónico aumenta el riesgo cardiovascular.",
+                quote: "El paseo no es un lujo; es la válvula de seguridad del sistema cardiovascular. Sin descarga, el corazón nunca recibe la señal de 'ya estamos seguros'.",
+                tags: ["Taquicardia", "Jadeo", "Necesidad de descarga"]
+            },
+            intestino: {
+                badge: "ÓRGANO 4 — INTESTINO / SISTEMA DIGESTIVO",
+                title: "El Segundo Cerebro Emocional",
+                activation: 70,
+                content: "El cortisol desvía el flujo sanguíneo del sistema digestivo hacia los músculos. Resultado: heces blandas, vómitos situacionales, inapetencia o hiperfagia. Muchos problemas gastrointestinales \"sin causa médica\" desaparecen al reducir el estrés ambiental. El eje intestino-cerebro es bidireccional.",
+                alert: "Si el veterinario ya descartó causas físicas y el problema persiste, es momento de hacer una auditoría emocional del entorno.",
+                quote: "Si tu perro rechaza la comida antes de salir, no está 'siendo difícil'; su intestino está hablando por él.",
+                tags: ["Heces blandas", "Eje intestino-cerebro", "Hiperfagia"]
+            },
+            musculos: {
+                badge: "ÓRGANO 5 — MÚSCULOS / SISTEMA MUSCULAR",
+                title: "La Coraza Postural Activa",
+                activation: 78,
+                content: "El cortisol tensa los músculos de forma refleja. En un perro que no puede ejercer esa acción —atado, encerrado, en reposo forzado— la tensión se convierte en rigidez crónica: postura encorvada, orejas hacia atrás, incapacidad de relajarse aunque el entorno sea seguro.",
+                alert: "Un perro tenso no es agresivo por carácter; lleva demasiado tiempo sin poder usar esa energía de forma funcional.",
+                quote: "Ritmo Urbano nació de aquí: el movimiento no es entrenamiento, es descarga emocional con patas. El cuerpo que se mueve es el cuerpo que se regula.",
+                tags: ["Rigidez postural", "Irritabilidad", "Descarga motora", "Ritmo Urbano"]
+            },
+            piel: {
+                badge: "ÓRGANO 6 — PIEL / SISTEMA TEGUMENTARIO",
+                title: "El Espejo Periférico del Sistema Nervioso",
+                activation: 60,
+                content: "El cortisol suprime el sistema inmune cutáneo. Consecuencias: dermatitis atópica, lambeduras compulsivas (acral lick), alopecia por rascado, susceptibilidad a infecciones. La piel es el órgano más grande y uno de los primeros en reflejar el estado emocional interno.",
+                alert: "Si el veterinario descartó alergias y parásitos, y el problema persiste, evalúa el estrés ambiental como causa raíz.",
+                quote: "No tratamos la piel; escuchamos al sistema nervioso que habla a través de ella. La coherencia y la presencia son el antihistamínico más profundo.",
+                tags: ["Lambedura acral", "Dermatitis", "Inmunosupresión"]
+            }
+        };
+
+        function showOrgan(key, element) {
+            // Manejo de clases activas en los hotspots
+            const hotspots = document.querySelectorAll('.hotspot');
+            hotspots.forEach(btn => btn.classList.remove('active'));
+            if(element) element.classList.add('active');
+
+            const panelContent = document.getElementById('panel-content');
+            const data = organData[key];
+
+            // Animación Fade-out
+            panelContent.classList.remove('visible');
+
+            setTimeout(() => {
+                // Renderizado de la estructura HTML interna de la tarjeta
+                let tagsHTML = data.tags.map(tag => `<span class="tag-pill"># ${tag}</span>`).join('');
+                
+                panelContent.innerHTML = `
+                    <span class="organ-badge">${data.badge}</span>
+                    <h2 class="organ-title">${data.title}</h2>
+                    <p class="organ-description">${data.content}</p>
+                    
+                    <div class="alert-box">
+                        <div class="alert-label">Señal de alerta para el tutor</div>
+                        <div class="alert-text">${data.alert}</div>
+                    </div>
+                    
+                    <div class="puppster-quote">${data.quote}</div>
+                    
+                    <div class="activation-container">
+                        <div class="activation-meta">
+                            <span>Nivel de Activación Química</span>
+                            <span id="activation-value">0%</span>
+                        </div>
+                        <div class="activation-bg">
+                            <div class="activation-fill" id="activation-bar"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="tags-container">
+                        ${tagsHTML}
+                    </div>
+
+                    <a href="#" class="card-cta">Descubrir cómo Puppster aborda esto &rarr;</a>
+                `;
+
+                // Animación Fade-in
+                panelContent.classList.add('visible');
+
+                // Retraso controlado para la animación de la barra de porcentaje
+                setTimeout(() => {
+                    const bar = document.getElementById('activation-bar');
+                    const valueText = document.getElementById('activation-value');
+                    if(bar) bar.style.width = `${data.activation}%`;
+                    if(valueText) valueText.innerText = `${data.activation}%`;
+                }, 50);
+
+            }, 400);
+        }
+
+        // Carga inicial por defecto (Órgano 1: Cerebro)
+        window.addEventListener('DOMContentLoaded', () => {
+            const defaultHotspot = document.querySelector('.hotspot.active');
+            showOrgan('cerebro', defaultHotspot);
+        });
+    </script>
+</body>
+</html>
